@@ -1,0 +1,114 @@
+package org.nx2a.t0100d8800b87c000;
+import android.app.*;
+import android.os.Bundle;
+import android.content.Intent;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+
+public class ImportActivity extends Activity {
+    private File root;
+    private TextView status;
+    private Button action;
+    private ProgressBar bar;
+    private boolean busy;
+    private void play(){
+        startActivity(new Intent(this,NativeActivity.class));
+        finish();
+    }
+    private boolean ready() throws IOException {
+        try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("index.tsv"),"UTF-8"))){
+            for(String s;(s=r.readLine())!=null;){
+                String[] row=s.split("\t",3);
+                File f=new File(root,row[2]);
+                if(!f.isFile() || (!row[2].equals("env.txt") && !row[2].endsWith("/Locale/en.locale") &&
+                    f.length()!=Long.parseLong(row[1]))) return false;
+            }
+        }
+        return true;
+    }
+    public void onCreate(Bundle b){
+        super.onCreate(b);
+        root=getExternalFilesDir(null);
+        LinearLayout panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setBackgroundColor(0xff102b40);
+        TextView title=new TextView(this);
+        title.setText("Cities: Skylines");
+        title.setTextSize(28);
+        panel.addView(title);
+        status=new TextView(this);
+        status.setPadding(20,24,20,24);
+        status.setGravity(Gravity.CENTER);
+        status.setText("Checking game data…");
+        panel.addView(status);
+        bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        panel.addView(bar,getResources().getDisplayMetrics().widthPixels/2,-2);
+        action=new Button(this);
+        action.setText("Import game data");
+        action.setEnabled(false);
+        action.setOnClickListener(v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),1));
+        panel.addView(action);
+        setContentView(panel);
+        if(root==null){status.setText("Storage unavailable.");return;}
+        new Thread(()->{
+            try{if(ready()){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())play();});return;}}
+            catch(IOException ignored){}
+            runOnUiThread(()->message("Select CitiesSkylines-data.zip • 2.4 GB free space required"));
+        }).start();
+    }
+    private void message(String s){
+        busy=false;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        status.setText(s);
+        action.setEnabled(true);
+    }
+    public void onBackPressed(){if(!busy)super.onBackPressed();}
+    protected void onActivityResult(int request,int result,Intent intent){
+        super.onActivityResult(request,result,intent);
+        if(request!=1||result!=RESULT_OK||intent==null||intent.getData()==null||busy)return;
+        busy=true;
+        action.setEnabled(false);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        status.setText("Preparing import…");
+        new Thread(()->install(intent)).start();
+    }
+    private static void clear(File f) throws IOException {
+        if(!f.exists())return;
+        File[] children=f.listFiles();
+        if(children!=null)for(File c:children)clear(c);
+        if(!f.delete())throw new IOException("Could not clear the previous import.");
+    }
+    private synchronized static void unpack(ImportActivity a,Intent intent)throws Exception{
+        File stage=new File(a.root,".importing");
+        clear(stage);
+        if(a.root.getUsableSpace()<2400000000L)throw new IOException("Free up 2.4 GB to import.");
+        if(!stage.mkdir())throw new IOException("Temporary folder unavailable.");
+        try{
+            try(InputStream in=a.getContentResolver().openInputStream(intent.getData())){
+                Pack.extract(in,a.getAssets().open("index.tsv"),stage,p->a.runOnUiThread(()->{
+                    a.bar.setProgress(p);a.status.setText("Extracting and verifying • "+p+"%");
+                }));
+            }
+            for(String name:new String[]{"RomFS","mods","shaders.dmsv","nintendo_ext.ttf","env.txt","nx2a-data.json"}){
+                File target=new File(a.root,name);
+                clear(target);
+                if(!new File(stage,name).renameTo(target))throw new IOException("Could not install "+name);
+            }
+            File settings=new File(a.root,"settings.txt");
+            if(!settings.exists())try(FileWriter f=new FileWriter(settings)){f.write("display=2\n");}
+        }finally{clear(stage);}
+    }
+    private void install(Intent intent){
+        try{
+            unpack(this,intent);
+            if(!ready())throw new IOException("Check your data pack.");
+            runOnUiThread(()->{
+                bar.setProgress(100);message("Game data verified.");
+                action.setText("Start game");action.setOnClickListener(v->play());
+            });
+        }catch(Exception ex){runOnUiThread(()->message("Import failed. "+ex.getMessage()));}
+    }
+}
