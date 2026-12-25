@@ -5,12 +5,12 @@
 | **Android** | 10 (API 29) | `minSdkVersion="29"` in `AndroidManifest.xml` |
 | **Architecture** | ARM64 (aarch64 / arm64-v8a) | Native lib `libdmhost.so` built for ARM64 |
 | **GPU** | Adreno or Xclipse (Samsung Exynos) | Officially must read BC-compressed textures; see the Galaxy A16 report below |
-
-> **Note on Mali:** nx2android lists Adreno/Xclipse as required for BC textures and does not officially support Mali or PowerVR. A community test on a Galaxy A16 4G (Helio G99, Mali-G57) reported the port running, so Mali devices may work in practice, but support is not guaranteed and performance/image quality have not been measured.
 | **Storage** | 2.4 GB free after copying the ZIP | Allow about 5 GB for both copies, plus room for saves and caches |
 | **RAM** | Minimum unknown | 8 GB recommended; 6 GB is an untested estimate |
 | **File access** | Android file picker | No all-files permission required |
 | **Display** | Landscape (sensor) + fullscreen | `sensorLandscape`, `Theme.Material.NoActionBar.Fullscreen` |
+
+> **Note on Mali:** nx2android lists Adreno/Xclipse as required for BC textures and does not officially support Mali or PowerVR. A community test on a Galaxy A16 4G (Helio G99, Mali-G57) reported the port running, so Mali devices may work in practice, but support is not guaranteed and performance/image quality have not been measured.
 
 ## Tested devices
 
