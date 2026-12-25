@@ -52,9 +52,11 @@ On first launch, the launcher asks you to select the ZIP. Each file is verified 
 
 ## Quick start (Android / S23)
 
+**Tested on:** Samsung Galaxy S23 (Snapdragon 8 Gen 2, Adreno 740) and Samsung Galaxy A16 4G (Helio G99, Mali-G57), both with 8 GB of RAM.
+
 Android 10+ (API 29), ARM64 and a GPU with BC texture support are required.
 We recommend **8 GB of RAM** and about **5 GB of free storage** before copying the ZIP.
-See [device requirements and Galaxy S23 memory measurements](docs/requirements.md).
+See [device requirements and memory measurements](docs/requirements.md).
 
 1. Install `CitiesSkylines.apk`.
 2. Open the app — it warns that data is not yet installed.
