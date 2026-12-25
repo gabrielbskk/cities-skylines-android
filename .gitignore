@@ -8,3 +8,14 @@
 !/pack.py
 !/sign.py
 !/build.sh
+!/build.py
+!/docs/
+!/docs/*.md
+!/docs/*.svg
+!/icon.xml
+*.apk
+*.zip
+*.keys
+*.json
+*.jks
+*.keystore

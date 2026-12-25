@@ -13,10 +13,20 @@ final class Pack {
             BufferedReader list=new BufferedReader(new InputStreamReader(index,"UTF-8"))) {
             long total=0;
             int previous=-1;
+            boolean legacyPortuguese=false;
             for(String line;(line=list.readLine())!=null;) {
                 String[] row=line.split("\t",3);
                 ZipEntry entry=zip.getNextEntry();
                 long remaining=Long.parseLong(row[1]);
+                // The first S23 pack used the Portuguese file in the English slot.
+                if(entry!=null && entry.getSize()==572542 && row[2].equals("RomFS/Data/StreamingAssets/Files/Locale/en.locale")
+                        && row[0].equals("2b8457b8c792053d0dfec2d2d621d7a9e393c2815f7d684804aa6fb565704ad2")){
+                    legacyPortuguese=true;
+                    remaining=572542;
+                    row[0]="79c2dabcc9d32449ed79df6fc4b64228ea7b8a63d1057dac6ac6556cbcd701f5";
+                }
+                if(legacyPortuguese && row[2].equals("env.txt"))
+                    row[0]="578661fdc377735fb7c75652a1948c4e5180899e02eaf69d168cb8ca4cfa7313";
                 if(entry==null || !row[2].equals(entry.getName()) || entry.getSize()!=remaining ||
                    entry.getMethod()!=ZipEntry.STORED) throw new IOException("Select the original ZIP for this version.");
                 File dest=new File(stage,row[2]);
