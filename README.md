@@ -43,7 +43,7 @@ As we did on the S23, the game comes in two parts:
 
 | File | Size | What it is |
 |------|------|------------|
-| `CitiesSkylines.apk` | ~5 MB | Launcher + importer (this repository) |
+| `CitiesSkylines.apk` | ~7 MB | Launcher + importer (this repository) |
 | `CitiesSkylines-data.zip` | ~2.3 GB | Game data (RomFS, mods, shaders, fonts, env) |
 
 On first launch, the launcher asks you to select the ZIP. Each file is verified against a SHA-256 index embedded in the APK. After import, tap **Start game**.
@@ -65,6 +65,22 @@ See [device requirements and memory measurements](docs/requirements.md).
 5. Tap **Start game**.
 
 S23 and Termux specifics: [`ANDROID.md`](ANDROID.md).
+
+---
+
+## Vulkan drivers (Turnip / PanVK)
+
+The game can load an alternative Vulkan driver through `libadrenotools.so` (AArch64 Mesa Turnip for Adreno or PanVK for Mali). Driver ZIPs use the standard adrenotools layout (`meta.json` + `lib*.so`), for example `Turnip-v27.0.0-...zip` (`libvulkan_freedreno.so`) or `PanVK-FristOneRR-v4.0.1.zip` (`libvulkan_panfrost.so`).
+
+**In-game (recommended):** open the pause menu (menu button at the top center or `+`), go to the **Game** tab, scroll down and tap **Vulkan driver**:
+
+- **Import driver (.zip)...** — pick a driver ZIP with the Android file picker. The library is stored in the app's internal `vkdriver/` folder and selected for the next game start.
+- **Use system driver** — removes the selection and returns to the GPU vendor's Vulkan driver.
+- After either change, close the game when prompted and open it again. The next launch reads `env.txt` (`DM_VK_DRIVER=<library>`, `NX2A_VK_DRIVER_DIR=<internal files>/vkdriver/`) and logs `Vulkan driver <library> through adrenotools, not the system's`.
+
+**From the launcher:** the launcher also has **Import Vulkan driver** and **System driver** buttons on its main screen for the same `vkdriver/` store.
+
+If the custom driver fails to load or does not expose a Vulkan 1.3 GPU, the host automatically falls back to the system driver; the reason is written to `files/log.txt`. The driver picker lives in `GameActivity.java` (a `NativeActivity` subclass) and is exposed through the host's existing extension callback; `patch_host.py` relabels the unused "External resolution" row of the base `libdmhost.so` as "Vulkan driver".
 
 ---
 
@@ -112,6 +128,10 @@ The **nx2android** pipeline supports porting **base game + update + DLC** — on
 launcher/        Android launcher + importer code (Java, Python)
   AndroidManifest.xml
   ImportActivity.java   Import screen and game launcher
+  GameActivity.java     Native game activity + in-game Vulkan driver picker
+  DriverStore.java      Driver ZIP import, vkdriver/ store and env.txt update
+  patch_host.py         Relabels the base libdmhost.so menu row as "Vulkan driver"
+  adrenotools-driverdir.patch  libadrenotools.so change (NX2A_VK_DRIVER_DIR override)
   Pack.java             ZIP extraction + SHA-256 verification
   Check.java            Local importer test
   pack.py               Creates data ZIP with SHA-256 index

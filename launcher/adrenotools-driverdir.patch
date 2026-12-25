@@ -1,0 +1,21 @@
+--- a/nxnative/dm/third_party/libadrenotools/src/driver.cpp	2026-12-07 22:04:16.000000000 -0300
++++ b/nxnative/dm/third_party/libadrenotools/src/driver.cpp	2026-12-25 19:01:47.384072694 -0300
+@@ -15,6 +15,7 @@
+ #include "hook/hook_impl_params.h"
+ #include <adrenotools/driver.h>
+ #include <unistd.h>
++#include <cstdlib>
+
+ void *adrenotools_open_libvulkan(int dlopenFlags, int featureFlags, const char *tmpLibDir, const char *hookLibDir, const char *customDriverDir, const char *customDriverName, const char *fileRedirectDir, void **userMappingHandle) {
+     // Bail out if linkernsbypass failed to load, this probably means we're on api < 28
+@@ -35,6 +36,11 @@
+     if (!(featureFlags & ADRENOTOOLS_DRIVER_GPU_MAPPING_IMPORT) && userMappingHandle)
+         return nullptr;
+
++    // nx2android: the driver imported by the launcher lives in the app's internal files directory
++    // (env.txt: NX2A_VK_DRIVER_DIR), not in the read-only APK library directory; the hooks stay there.
++    const char *dmDriverDir = getenv("NX2A_VK_DRIVER_DIR");
++    if ((featureFlags & ADRENOTOOLS_DRIVER_CUSTOM) && dmDriverDir && *dmDriverDir) customDriverDir = dmDriverDir;
++
+     // Verify that params for enabled features are correct
+     struct stat buf{};

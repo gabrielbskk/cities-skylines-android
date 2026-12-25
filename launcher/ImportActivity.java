@@ -1,19 +1,31 @@
 package org.nx2a.t0100d8800b87c000;
 import android.app.*;
+import android.net.Uri;
 import android.os.Bundle;
 import android.content.Intent;
 import android.view.*;
 import android.widget.*;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.regex.*;
+import java.util.zip.*;
 
 public class ImportActivity extends Activity {
     private File root;
-    private TextView status;
-    private Button action;
+    private TextView status, driverStatus;
+    private Button action, driverButton, systemButton;
     private ProgressBar bar;
     private boolean busy;
+    private void refreshDriver(){
+        String d=DriverStore.label(this);
+        driverStatus.setText("Vulkan driver: "+d);
+        systemButton.setEnabled(!busy && !DriverStore.activeDriver(this).isEmpty());
+        driverButton.setEnabled(!busy);
+    }
     private void play(){
-        startActivity(new Intent(this,NativeActivity.class));
+        try{ DriverStore.applyDriver(this); }catch(IOException e){ message("Could not apply Vulkan driver. "+e.getMessage()); return; }
+        startActivity(new Intent(this,GameActivity.class));
         finish();
     }
     private boolean ready() throws IOException {
@@ -51,27 +63,60 @@ public class ImportActivity extends Activity {
         action.setOnClickListener(v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),1));
         panel.addView(action);
+        driverStatus=new TextView(this);
+        driverStatus.setPadding(20,12,20,4);
+        driverStatus.setGravity(Gravity.CENTER);
+        panel.addView(driverStatus);
+        LinearLayout row=new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        driverButton=new Button(this);
+        driverButton.setText("Import Vulkan driver");
+        driverButton.setOnClickListener(v->{
+            if(busy)return;
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),2);
+        });
+        systemButton=new Button(this);
+        systemButton.setText("System driver");
+        systemButton.setOnClickListener(v->{
+            if(busy)return;
+            DriverStore.selectSystem(this);
+            refreshDriver();
+            message(readyText());
+        });
+        row.addView(driverButton);
+        row.addView(systemButton);
+        panel.addView(row);
         setContentView(panel);
         if(root==null){status.setText("Storage unavailable.");return;}
+        refreshDriver();
         new Thread(()->{
             try{if(ready()){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())play();});return;}}
             catch(IOException ignored){}
             runOnUiThread(()->message("Select CitiesSkylines-data.zip • 2.4 GB free space required"));
         }).start();
     }
+    private String readyText(){ return new String("Game data verified."); }
     private void message(String s){
         busy=false;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         status.setText(s);
         action.setEnabled(true);
+        refreshDriver();
     }
     public void onBackPressed(){if(!busy)super.onBackPressed();}
     protected void onActivityResult(int request,int result,Intent intent){
         super.onActivityResult(request,result,intent);
-        if(request!=1||result!=RESULT_OK||intent==null||intent.getData()==null||busy)return;
+        if((request!=1&&request!=2)||result!=RESULT_OK||intent==null||intent.getData()==null||busy)return;
         busy=true;
         action.setEnabled(false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if(request==2){
+            driverStatus.setText("Preparing driver import…");
+            new Thread(()->installDriver(intent)).start();
+            return;
+        }
         status.setText("Preparing import…");
         new Thread(()->install(intent)).start();
     }
@@ -110,5 +155,18 @@ public class ImportActivity extends Activity {
                 action.setText("Start game");action.setOnClickListener(v->play());
             });
         }catch(Exception ex){runOnUiThread(()->message("Import failed. "+ex.getMessage()));}
+    }
+    /* Reads a driver ZIP (meta.json + lib*.so) from the picker and stores the library in internal storage. */
+    private void installDriver(Intent intent){
+        final Uri uri=intent.getData();
+        try{
+            DriverStore.Installed in=DriverStore.install(this,uri);
+            runOnUiThread(()->{
+                message("Vulkan driver imported: "+in.name+". The driver is used on the next launch.");
+                refreshDriver();
+            });
+        }catch(Exception ex){
+            runOnUiThread(()->message("Driver import failed. "+ex.getMessage()));
+        }
     }
 }

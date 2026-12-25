@@ -34,7 +34,20 @@ As on the S23, the game comes in two parts delivered separately:
    Use the Android file picker and choose `CitiesSkylines-data.zip`. The importer extracts and verifies each file against the SHA-256 index.
 
 5. **Start the game**
-   After verification, tap **Start game**. The native game (`NativeActivity` with `libdmhost.so`) launches.
+   After verification, tap **Start game**. The native game (`GameActivity`, a `NativeActivity` subclass, with `libdmhost.so`) launches.
+
+---
+
+## Changing the Vulkan driver in-game
+
+1. While the game is running, open the nx2android pause menu: tap the menu button at the top center of the screen (or press `+` on a controller).
+2. Open the **Game** tab, scroll the list down to the last row and tap **Vulkan driver**.
+3. Choose one:
+   - **Import driver (.zip)...** — select an adrenotools driver ZIP (`meta.json` + `lib*.so`, ARM64), such as the Turnip or PanVK package. The library is copied to `/data/user/0/org.nx2a.t0100d8800b87c000/files/vkdriver/` and remembered in `active.txt`.
+   - **Use system driver** — goes back to the GPU vendor's driver.
+4. Tap **Close game** in the confirmation dialog, then open the app again. The selected driver is applied on the next start (the log shows `Vulkan driver <lib> through adrenotools, not the system's`).
+
+The same driver can be imported from the launcher screen with **Import Vulkan driver** / **System driver**; both places share the same store. The driver is only read at startup, so changes never apply to a running session.
 
 ---
 
@@ -79,6 +92,16 @@ The **nx2android** pipeline supports porting **base game + update + DLC**. This 
 ├── nx2a-data.json
 └── settings.txt   (created by importer: display=2)
 ```
+
+Internal app storage (not on `/sdcard`):
+
+```
+/data/user/0/org.nx2a.t0100d8800b87c000/files/vkdriver/
+├── libvulkan_*.so   (imported drivers)
+└── active.txt       (selected driver library + display name)
+```
+
+`env.txt` receives `DM_VK_DRIVER=` and `NX2A_VK_DRIVER_DIR=` lines automatically when a driver is selected; when the system driver is selected those lines are removed. The patched `libadrenotools.so` (`launcher/adrenotools-driverdir.patch`) reads `NX2A_VK_DRIVER_DIR` because the host validates every `DM_*` name against its settings table.
 
 Saves are in `.../files/saves/`. Uninstalling the app may delete them — back them up first.
 

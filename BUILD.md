@@ -59,7 +59,7 @@ python3 build.py
 What `build.py` does:
 1. Compiles the `icon.jpg` resource with `aapt2 compile`
 2. Links `AndroidManifest.xml` with `aapt2 link` → `shell.apk`
-3. Compiles `ImportActivity.java` + `Pack.java` with `javac`
+3. Compiles `ImportActivity.java`, `GameActivity.java`, `DriverStore.java` + `Pack.java` with `javac`
 4. Transpiles classes to DEX with `d8` → `dex/classes.dex`
 
 Expected output: `launcher/shell.apk`, `launcher/dex/classes.dex`, `launcher/index.tsv`.
@@ -84,11 +84,21 @@ Output: `CitiesSkylines-data.zip` (~2.3 GB) at the repository root.
 
 `sign.py` assembles the final APK by combining `shell.apk`, the `libdmhost.so` and assets from the base APK, the DEX classes, the `index.tsv`, and third-party licenses, then signs with **APK Signature Scheme v2** using the port's key.
 
+`sign.py` also runs `patch_host.py` on the base APK's `libdmhost.so`: it relabels the host's unused **External resolution** pause-menu row (and its Chinese label) as **Vulkan driver**, so the row invokes `GameActivity.openExternalCanvasMenu()` — the in-game driver picker. The row is shown by the host only when the activity class defines that method; `GameActivity.java` does. If the base APK's library does not contain the expected strings, `sign.py` stops with an error instead of producing a broken APK.
+
+When `ADRENOTOOLS_DIR` is set, `sign.py` additionally packages these five libraries from the nx2android build's adrenotools output (`dm/third_party/libadrenotools` with `adrenotools-driverdir.patch` applied):
+
+```
+libadrenotools.so  libhook_impl.so  libmain_hook.so  libfile_redirect_hook.so  libgsl_alloc_hook.so
+```
+
+The patched `libadrenotools.so` overrides the driver directory from the `NX2A_VK_DRIVER_DIR` environment variable (written into `env.txt` by `DriverStore.java`), because the host rejects unknown `DM_*` settings. Without `ADRENOTOOLS_DIR`, the APK has no driver-loading support (system Vulkan only).
+
 ```sh
 python3 sign.py
 ```
 
-Output: `CitiesSkylines.apk` (signed launcher, ~5 MB).
+Output: `CitiesSkylines.apk` (signed launcher, ~7 MB).
 
 Verify the signature:
 
@@ -122,6 +132,7 @@ export NX2ANDROID=~/nx2android-src
 export NX_SIGNING_KEY=~/.config/nx2android/signing-key.json
 export CITIES_HOST=~/Cities-Fix.apk
 export CITIES_DATA=~/CitiesSkylinesNintendoSwitchEdition-data
+export ADRENOTOOLS_DIR=~/at-build/out   # libadrenotools.so + 4 hook libs (optional; needed for custom drivers)
 
 cd launcher
 python3 build.py

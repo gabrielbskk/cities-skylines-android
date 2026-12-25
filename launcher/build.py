@@ -17,6 +17,6 @@ with tempfile.TemporaryDirectory() as work:
     shutil.copy("icon.jpg",drawable)
     run("aapt2","compile","--dir",tmp/"res","-o",tmp/"res.zip")
     run("aapt2","link","-I",jar,"--manifest","AndroidManifest.xml","-o","shell.apk",tmp/"res.zip")
-    subprocess.run(["javac","--release","8","-encoding","UTF-8","-classpath",jar,"-d",tmp,"ImportActivity.java","Pack.java"],check=True)
+    subprocess.run(["javac","--release","8","-encoding","UTF-8","-classpath",jar,"-d",tmp,"ImportActivity.java","Pack.java","DriverStore.java","GameActivity.java"],check=True)
     Path("dex").mkdir(exist_ok=True)
     run("d8","--min-api","29","--lib",jar,"--output","dex",*sorted(tmp.rglob("*.class")))
