@@ -24,8 +24,8 @@ As on the S23, the game comes in two parts delivered separately:
    su -c "pm install -r CitiesSkylines.apk"
    ```
 
-2. **Grant storage permissions**
-   The app needs `READ_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE` to read the ZIP and write data.
+2. **Check available storage**
+   Allow about 5 GB for the ZIP and extracted files together, or at least 2.4 GB free if the ZIP is already on the device. The Android file picker grants access to the selected ZIP without broad storage permissions.
 
 3. **Open the app**
    The launcher shows "Checking game data…" and, since there is no data yet, asks you to select the ZIP.
