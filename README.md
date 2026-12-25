@@ -1,4 +1,8 @@
-# Cities: Skylines — Android Launcher
+<p align="center">
+  <img src="launcher/icon.jpg" width="360" alt="Cities: Skylines – Nintendo Switch Edition cover">
+</p>
+
+<h1 align="center">Cities: Skylines — Android Launcher</h1>
 
 <div align="center">
 
