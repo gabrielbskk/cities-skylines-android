@@ -12,9 +12,9 @@ def run(tool, *args):
 jar = Path(os.environ["ANDROID_JAR"]).resolve(strict=True)
 with tempfile.TemporaryDirectory() as work:
     tmp = Path(work)
-    drawable = tmp/"res"/"drawable"
+    drawable = tmp/"res"/"drawable-nodpi"
     drawable.mkdir(parents=True)
-    shutil.copy("icon.xml",drawable)
+    shutil.copy("icon.jpg",drawable)
     run("aapt2","compile","--dir",tmp/"res","-o",tmp/"res.zip")
     run("aapt2","link","-I",jar,"--manifest","AndroidManifest.xml","-o","shell.apk",tmp/"res.zip")
     subprocess.run(["javac","--release","8","-encoding","UTF-8","-classpath",jar,"-d",tmp,"ImportActivity.java","Pack.java"],check=True)

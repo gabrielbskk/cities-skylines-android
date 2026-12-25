@@ -29,7 +29,7 @@ The result is a **separate APK** (launcher) and a **separate data ZIP** — same
 
 ## Cities-inspired design
 
-The app icon and color palette reference the Cities: Skylines interface — deep blue (`#092E46`), cyan (`#4AD9C4`), and orange (`#FFB54C`) — with fullscreen by default and landscape orientation.
+The launcher uses the Nintendo Switch Edition cover artwork and opens in fullscreen landscape mode.
 
 ---
 
@@ -111,7 +111,7 @@ launcher/        Android launcher + importer code (Java, Python)
   pack.py               Creates data ZIP with SHA-256 index
   sign.py               Signs final APK (v2) with port key
   build.py              Compiles shell.apk + classes.dex with SDK tools
-  icon.xml              Vector icon inspired by Cities
+  icon.jpg              Nintendo Switch Edition cover artwork
 
 BUILD.md              PC / Linux / macOS build tutorial
 ANDROID.md            S23 / Termux-specific instructions

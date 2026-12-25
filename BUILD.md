@@ -57,7 +57,7 @@ python3 build.py
 ```
 
 What `build.py` does:
-1. Compiles the `icon.xml` resource with `aapt2 compile`
+1. Compiles the `icon.jpg` resource with `aapt2 compile`
 2. Links `AndroidManifest.xml` with `aapt2 link` → `shell.apk`
 3. Compiles `ImportActivity.java` + `Pack.java` with `javac`
 4. Transpiles classes to DEX with `d8` → `dex/classes.dex`
