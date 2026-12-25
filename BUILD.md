@@ -1,27 +1,27 @@
-# Build do launcher — PC / Linux / macOS
+# Build the launcher — PC / Linux / macOS
 
-Guia passo a passo para compilar o launcher Android do Cities: Skylines (nx2android port) num computador. Este guia é **separado** do relato do S23 (veja [`ANDROID.md`](ANDROID.md)) e segue a mesma linha do tutorial de porta da biblioteca do Switch: você leva os arquivos do jogo, configura o SDK, compila o launcher, empacota os dados e assina o APK.
+Step-by-step guide to compile the Cities: Skylines (nx2android port) Android launcher on a computer. This guide is **separate** from the S23 account (see [`ANDROID.md`](ANDROID.md)) and follows the same line as the Switch library porting tutorial: you take the game files, set up the SDK, compile the launcher, package the data, and sign the APK.
 
 ---
 
-## Pré-requisitos
+## Prerequisites
 
-| Ferramenta | Para quê | Como obter |
-|------------|----------|------------|
-| Android SDK (platform-tools + build-tools) | aapt2, zipalign, adb | Android Studio → SDK Manager, ou `commandline-tools` |
-| `android.jar` (API 29+) | Compilação do Java | Dentro do SDK: `platforms/android-29/android.jar` |
-| JDK 8 ou 11 | `javac` | Adoptium, Oracle, ou sistema |
+| Tool | For | How to get |
+|------|-----|------------|
+| Android SDK (platform-tools + build-tools) | aapt2, zipalign, adb | Android Studio → SDK Manager, or `commandline-tools` |
+| `android.jar` (API 29+) | Java compilation | Inside the SDK: `platforms/android-29/android.jar` |
+| JDK 8 or 11 | `javac` | Adoptium, Oracle, or system |
 | Python 3 | `build.py`, `pack.py`, `sign.py` | python.org / brew / apt |
-| nx2android checkout | `sign.py` precisa de `nxnative/dm/android/apk/apksign.py` | `git clone https://github.com/shirai91/nx2android` |
-| Chave de assinatura do port | `sign.py` assina o APK | `~/.config/nx2android/signing-key.json` (não publique) |
-| APK base já assinado | `sign.py` nele extrai `libdmhost.so` e assets | `Cities-Fix.apk` (do seu port funcional) |
-| Pasta de dados do jogo | `pack.py` cria o ZIP | `CitiesSkylinesNintendoSwitchEdition-data/` (saída do nx2android) |
+| nx2android checkout | `sign.py` needs `nxnative/dm/android/apk/apksign.py` | `git clone https://github.com/shirai91/nx2android` |
+| Port signing key | `sign.py` signs the APK | `~/.config/nx2android/signing-key.json` (do not publish) |
+| Already-signed base APK | `sign.py` extracts `libdmhost.so` and assets from it | `Cities-Fix.apk` (from your working port) |
+| Game data folder | `pack.py` creates the ZIP | `CitiesSkylinesNintendoSwitchEdition-data/` (nx2android output) |
 
 ---
 
-## Variáveis de ambiente
+## Environment variables
 
-Exporte antes de começar (ajuste os caminhos ao seu sistema):
+Export before starting (adjust paths to your system):
 
 ```sh
 # Android SDK
@@ -30,90 +30,90 @@ export ANDROID_HOME=$HOME/Android/Sdk                # Linux
 export ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk       # Windows (PowerShell: $env:ANDROID_HOME=...)
 
 export ANDROID_JAR="$ANDROID_HOME/platforms/android-29/android.jar"
-export BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"  # ou a versão instalada
+export BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"  # or the installed version
 
-# nx2android (para sign.py)
+# nx2android (for sign.py)
 export NX2ANDROID=$HOME/nx2android-src
 export NX_SIGNING_KEY=$HOME/.config/nx2android/signing-key.json
 
-# APK base do port (já assinado com a chave fixa)
+# Base APK of the port (already signed with the fixed key)
 export CITIES_HOST=$HOME/Cities-Fix.apk
 
-# Pasta de dados completa do jogo (saída do nx2android)
+# Complete game data folder (nx2android output)
 export CITIES_DATA=$HOME/CitiesSkylinesNintendoSwitchEdition-data
 ```
 
-Adicione estas linhas ao seu `~/.bashrc`, `~/.zshrc` ou equivalente para persistir.
+Add these lines to your `~/.bashrc`, `~/.zshrc`, or equivalent to persist.
 
 ---
 
-## Passo 1 — Compilar o launcher (shell.apk + classes.dex)
+## Step 1 — Compile the launcher (shell.apk + classes.dex)
 
-Na pasta `launcher/` do repositório:
+In the `launcher/` folder of the repository:
 
 ```sh
 cd launcher
 python3 build.py
 ```
 
-O que `build.py` faz:
-1. Compila o recurso `icon.xml` com `aapt2 compile`
-2. Linka o `AndroidManifest.xml` com `aapt2 link` → `shell.apk`
-3. Compila `ImportActivity.java` + `Pack.java` com `javac`
-4. Transpila classes para DEX com `d8` → `dex/classes.dex`
+What `build.py` does:
+1. Compiles the `icon.xml` resource with `aapt2 compile`
+2. Links `AndroidManifest.xml` with `aapt2 link` → `shell.apk`
+3. Compiles `ImportActivity.java` + `Pack.java` with `javac`
+4. Transpiles classes to DEX with `d8` → `dex/classes.dex`
 
-Saída esperada: `launcher/shell.apk`, `launcher/dex/classes.dex`, `launcher/index.tsv`.
+Expected output: `launcher/shell.apk`, `launcher/dex/classes.dex`, `launcher/index.tsv`.
 
 ---
 
-## Passo 2 — Empacotar os dados do jogo (ZIP)
+## Step 2 — Package the game data (ZIP)
 
-O `pack.py` lê a pasta completa de dados do nx2android e produz `CitiesSkylines-data.zip` com um índice SHA-256 (`index.tsv`) embaralhado no APK na hora da assinatura.
+`pack.py` reads the complete nx2android data folder and produces `CitiesSkylines-data.zip` with a SHA-256 index (`index.tsv`) embedded in the APK at signing time.
 
 ```sh
 python3 pack.py
 ```
 
-Saída: `CitiesSkylines-data.zip` (~2.3 GB) na raiz do repositório.
+Output: `CitiesSkylines-data.zip` (~2.3 GB) at the repository root.
 
-> O `pack.py` valida que a pasta de dados contém os arquivos esperados (`RomFS/`, `mods/main.patched.bin`, `env.txt`, `nx2a-data.json`, `shaders.dmsv`, `nintendo_ext.ttf`). Defina `CITIES_DATA` se a pasta não estiver no padrão `~/CitiesSkylinesNintendoSwitchEdition-data`.
+> `pack.py` validates that the data folder contains the expected files (`RomFS/`, `mods/main.patched.bin`, `env.txt`, `nx2a-data.json`, `shaders.dmsv`, `nintendo_ext.ttf`). Set `CITIES_DATA` if the folder is not at the default `~/CitiesSkylinesNintendoSwitchEdition-data`.
 
 ---
 
-## Passo 3 — Assinar o APK final
+## Step 3 — Sign the final APK
 
-O `sign.py` monta o APK final juntando o `shell.apk`, o `libdmhost.so` e assets do APK base, as classes DEX, o `index.tsv` e as licenças de terceiros, e assina com **APK Signature Scheme v2** usando a chave do port.
+`sign.py` assembles the final APK by combining `shell.apk`, the `libdmhost.so` and assets from the base APK, the DEX classes, the `index.tsv`, and third-party licenses, then signs with **APK Signature Scheme v2** using the port's key.
 
 ```sh
 python3 sign.py
 ```
 
-Saída: `CitiesSkylines.apk` (launcher assinado, ~5 MB).
+Output: `CitiesSkylines.apk` (signed launcher, ~5 MB).
 
-Verifique a assinatura:
+Verify the signature:
 
 ```sh
 apksigner verify --print-certs CitiesSkylines.apk
 ```
 
-O CN deve bater com a chave do port (`CN=nx2a probe` no nosso caso).
+The CN should match the port's key (`CN=nx2a probe` in our case).
 
 ---
 
-## Passo 4 — Testar localmente (opcional)
+## Step 4 — Local testing (optional)
 
-Antes de distribuir, valide que o importador aceita o ZIP e rejeita pacotes incompatíveis:
+Before distributing, validate that the importer accepts the ZIP and rejects incompatible packs:
 
 ```sh
 javac -d /tmp/testclasses launcher/Pack.java launcher/Check.java
 java -cp /tmp/testclasses org.nx2a.t0100d8800b87c000.Check CitiesSkylines-data.zip /tmp/teststage
-# Esperado: "SHA-256 OK: 4155"
-#           "Wrong pack rejected: ..." (com um índice falso)
+# Expected: "SHA-256 OK: 4155"
+#           "Wrong pack rejected: ..." (with a fake index)
 ```
 
 ---
 
-## Resumo dos comandos
+## Command summary
 
 ```sh
 export ANDROID_JAR=.../android.jar
@@ -131,37 +131,37 @@ python3 sign.py
 apksigner verify --print-certs CitiesSkylines.apk
 ```
 
-Resultado final (para distribuir):
-- `CitiesSkylines.apk` → Releases do GitHub
-- `CitiesSkylines-data.zip` → Releases do GitHub (ou entrega separada)
+Final output (for distribution):
+- `CitiesSkylines.apk` → GitHub Releases
+- `CitiesSkylines-data.zip` → GitHub Releases (or separate delivery)
 
 ---
 
-## Por plataforma
+## By platform
 
 ### Linux
-Instale o Android SDK via `commandline-tools` ou Android Studio. O `aapt2`, `d8`, `zipalign` ficam em `build-tools/<versão>/`. Java via `openjdk-11-jdk` ou Adoptium.
+Install the Android SDK via `commandline-tools` or Android Studio. `aapt2`, `d8`, `zipalign` are in `build-tools/<version>/`. Java via `openjdk-11-jdk` or Adoptium.
 
 ### macOS
-Instale o Android Studio ou `commandline-tools`. Use `brew install openjdk@11` se necessário. Em Macs Apple Silicon, o SDK funciona normalmente (o launcher roda no dispositivo Android, não no Mac).
+Install Android Studio or `commandline-tools`. Use `brew install openjdk@11` if needed. On Apple Silicon Macs, the SDK works normally (the launcher runs on the Android device, not on the Mac).
 
 ### Windows
-Instale o Android Studio. Use PowerShell ou Git Bash. As variáveis de ambiente usam `%LOCALAPPDATA%\Android\Sdk`. Os caminhos no `build.py`/`sign.py` usam `pathlib`, funcionando em qualquer plataforma.
+Install Android Studio. Use PowerShell or Git Bash. Environment variables use `%LOCALAPPDATA%\Android\Sdk`. Paths in `build.py`/`sign.py` use `pathlib`, working on any platform.
 
 ---
 
 ## Troubleshooting
 
-| Problema | Solução |
-|----------|---------|
-| `Missing aapt2: set BUILD_TOOLS` | Aponte `BUILD_TOOLS` para a pasta `build-tools/<versão>/` do SDK |
-| `bootstrap class path not set` | Aviso do javac com `--release 8`; não afeta o funcionamento |
-| `sign.py: No such file apksign.py` | Confirme `NX2ANDROID` apontando para o checkout do nx2android |
-| `CITIES_DATA: Set ... to a complete data directory` | Confirme que `CITIES_DATA` aponta para a pasta com `RomFS/`, `mods/`, etc. |
-| APK não instala | Confirme que `CITIES_HOST` aponta para um APK já assinado com a mesma chave |
+| Problem | Solution |
+|---------|----------|
+| `Missing aapt2: set BUILD_TOOLS` | Point `BUILD_TOOLS` to the SDK's `build-tools/<version>/` folder |
+| `bootstrap class path not set` | javac warning with `--release 8`; does not affect operation |
+| `sign.py: No such file apksign.py` | Confirm `NX2ANDROID` points to the nx2android checkout |
+| `CITIES_DATA: Set ... to a complete data directory` | Confirm `CITIES_DATA` points to the folder with `RomFS/`, `mods/`, etc. |
+| APK won't install | Confirm `CITIES_HOST` points to an APK already signed with the same key |
 
 ---
 
-## Próximo: instalar no dispositivo
+## Next: install on device
 
-Veja [`ANDROID.md`](ANDROID.md) para instruções de instalação e uso no Android (incluindo o fluxo do S23 com APK e ZIP separados).
+See [`ANDROID.md`](ANDROID.md) for installation and usage instructions on Android (including the S23 flow with separate APK and ZIP).

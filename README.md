@@ -14,111 +14,111 @@
 
 ---
 
-## O que é isto
+## What this is
 
-Este repositório contém apenas o **launcher Android** e o **importador de dados** — a tela que abre ao instalar o APK, baixa/selecciona o pacote de dados do jogo, verifica a integridade (SHA-256 de cada arquivo) e inicia o jogo nativo.
+This repository contains only the **Android launcher** and **data importer** — the screen that opens when you install the APK, lets you select the game data pack, verifies integrity (SHA-256 of each file), and launches the native game.
 
-**Não inclui arquivos do jogo, nem chaves de assinatura.** Você precisa trazer:
-1. O APK base do port (`Cities-Fix.apk` ou equivalente, já assinado com a chave fixa do port)
-2. A pasta de dados completa (`CitiesSkylinesNintendoSwitchEdition-data/`, saída do `nx2android`)
-3. A chave de assinatura privada do nx2android (não publique esta chave)
+**Does not include game files or signing keys.** You need to bring:
+1. The port's base APK (`Cities-Fix.apk` or equivalent, already signed with the port's fixed key)
+2. The complete data folder (`CitiesSkylinesNintendoSwitchEdition-data/`, output of `nx2android`)
+3. The nx2android private signing key (do not publish this key)
 
-O resultado é um **APK separado** (launcher) e um **ZIP de dados separado** — igual ao modelo que já usamos no Samsung S23.
-
----
-
-## Design inspirado no Cities
-
-O ícone do app e a paleta de cores remetem à interface do próprio Cities: Skylines — azul profundo (`#092E46`), ciano (`#4AD9C4`) e laranja (`#FFB54C`) — com tela cheia por padrão e orientação paisagem.
+The result is a **separate APK** (launcher) and a **separate data ZIP** — same model we validated on the Samsung S23.
 
 ---
 
-## Modelo separado (APK + ZIP)
+## Cities-inspired design
 
-Como fizemos no S23, o jogo vem em duas partes:
-
-| Arquivo | Tamanho | O que é |
-|---------|---------|---------|
-| `CitiesSkylines.apk` | ~5 MB | Launcher + importador (este repositório) |
-| `CitiesSkylines-data.zip` | ~2.3 GB | Dados do jogo (RomFS, mods, shaders, fontes, env) |
-
-Na primeira execução, o launcher pede para selecionar o ZIP. Cada arquivo é verificado contra um índice SHA-256 embaralhado no APK. Após a importação, basta tocar em **Start game**.
+The app icon and color palette reference the Cities: Skylines interface — deep blue (`#092E46`), cyan (`#4AD9C4`), and orange (`#FFB54C`) — with fullscreen by default and landscape orientation.
 
 ---
 
-## Começo rápido (Android / S23)
+## Separate model (APK + ZIP)
 
-Requisitos no dispositivo: Android 10+ (API 29), ARM64, armazenamento com ~2.4 GB livres.
+As we did on the S23, the game comes in two parts:
 
-1. Instale o `CitiesSkylines.apk` (permissões de armazenamento concedidas).
-2. Abra o app — ele avisa que os dados ainda não estão instalados.
-3. Selecione o `CitiesSkylines-data.zip`.
-4. Aguarde a extração e verificação (~2.3 GB).
-5. Toque em **Start game**.
+| File | Size | What it is |
+|------|------|------------|
+| `CitiesSkylines.apk` | ~5 MB | Launcher + importer (this repository) |
+| `CitiesSkylines-data.zip` | ~2.3 GB | Game data (RomFS, mods, shaders, fonts, env) |
 
-Detalhes específicos do S23 e do Termux: [`ANDROID.md`](ANDROID.md).
+On first launch, the launcher asks you to select the ZIP. Each file is verified against a SHA-256 index embedded in the APK. After import, tap **Start game**.
 
 ---
 
-## Build do launcher (PC / Linux / macOS)
+## Quick start (Android / S23)
 
-O launcher se compila com as ferramentas padrão do Android SDK (aapt2, javac, d8, apksigner). O guia passo a passo para PC, Linux e macOS está em:
+Device requirements: Android 10+ (API 29), ARM64, ~2.4 GB free storage.
+
+1. Install `CitiesSkylines.apk` (grant storage permissions).
+2. Open the app — it warns that data is not yet installed.
+3. Select `CitiesSkylines-data.zip`.
+4. Wait for extraction and verification (~2.3 GB).
+5. Tap **Start game**.
+
+S23 and Termux specifics: [`ANDROID.md`](ANDROID.md).
+
+---
+
+## Building the launcher (PC / Linux / macOS)
+
+The launcher compiles with the standard Android SDK tools (aapt2, javac, d8, apksigner). The step-by-step guide for PC, Linux, and macOS is in:
 
 👉 [`BUILD.md`](BUILD.md)
 
-Resumo:
+Summary:
 ```sh
-# 1. Tenha o Android SDK (platform-tools + build-tools) e o ANDROID_JAR apontado
-export ANDROID_JAR=/caminho/para/android.jar
-export BUILD_TOOLS=/caminho/para/build-tools/3x.x.x
+# 1. Have the Android SDK (platform-tools + build-tools) and ANDROID_JAR set
+export ANDROID_JAR=/path/to/android.jar
+export BUILD_TOOLS=/path/to/build-tools/3x.x.x
 
-# 2. Na pasta launcher/, gere o shell.apk + classes.dex
+# 2. In launcher/, generate shell.apk + classes.dex
 python3 build.py
 
-# 3. Empacote os dados do jogo em ZIP (usa a pasta completa do nx2android)
+# 3. Package game data into ZIP (uses the full nx2android data folder)
 export CITIES_DATA=~/CitiesSkylinesNintendoSwitchEdition-data
 python3 pack.py
 
-# 4. Assine o APK final com a chave do port
+# 4. Sign the final APK with the port's key
 export NX2ANDROID=~/nx2android-src
 export NX_SIGNING_KEY=~/.config/nx2android/signing-key.json
-export CITIES_HOST=../Cities-Fix.apk   # APK base já assinado
+export CITIES_HOST=../Cities-Fix.apk   # already-signed base APK
 python3 sign.py
 
-# Resultado: launcher/CitiesSkylines.apk + CitiesSkylines-data.zip
+# Result: launcher/CitiesSkylines.apk + CitiesSkylines-data.zip
 ```
 
 ---
 
-## Suporte a update + DLC
+## Update + DLC support
 
-O pipeline do **nx2android** suporta porta de **base game + update + DLC** — na aba Port, seleciona a pasta com os arquivos NSP/XCI/NSZ/XCZ (base, atualização e DLCs) e clica em **Port**. O sistema de perfis do jogo suporta múltiplas versões/builds.
+The **nx2android** pipeline supports porting **base game + update + DLC** — on the Port tab, select the folder with the game's NSP/XCI/NSZ/XCZ files (base, update, DLCs) and click **Port**. The game profile system supports multiple versions/builds.
 
-**Esta build específica do Cities é apenas o jogo base:** o ficheiro `nx2a-data.json` traz `"dlc": []` e `"version": "v1"`. Não há DLCs nem atualizações incluídos neste pacote de dados. Se você portar uma versão com update/DLC, gere um novo `index.tsv` e um novo ZIP com `pack.py` — o importador verifica automaticamente contra o novo índice.
+**This specific Cities build is base game only:** `nx2a-data.json` has `"dlc": []` and `"version": "v1"`. No DLCs or updates are included in this data pack. If you port a version with update/DLC, generate a new `index.tsv` and ZIP with `pack.py` — the importer verifies automatically against the new index.
 
 ---
 
-## Estrutura do repositório
+## Repository structure
 
 ```
-launcher/        Código do Android launcher + importador (Java, Python)
+launcher/        Android launcher + importer code (Java, Python)
   AndroidManifest.xml
-  ImportActivity.java   Tela de importação e iniciação do jogo
-  Pack.java             Extração + verificação SHA-256 do ZIP de dados
-  Check.java            Teste local do importador
-  pack.py               Cria o ZIP de dados com índice SHA-256
-  sign.py               Assina o APK final (v2) com a chave do port
-  build.py              Compila shell.apk + classes.dex com ferramentas do SDK
-  icon.xml              Ícone vetorial inspirado no Cities
+  ImportActivity.java   Import screen and game launcher
+  Pack.java             ZIP extraction + SHA-256 verification
+  Check.java            Local importer test
+  pack.py               Creates data ZIP with SHA-256 index
+  sign.py               Signs final APK (v2) with port key
+  build.py              Compiles shell.apk + classes.dex with SDK tools
+  icon.xml              Vector icon inspired by Cities
 
-BUILD.md              Tutorial de build para PC / Linux / macOS
-ANDROID.md            Instruções específicas do S23 / Termux
-docs/                 Documentação adicional (design, update/DLC)
+BUILD.md              PC / Linux / macOS build tutorial
+ANDROID.md            S23 / Termux-specific instructions
+docs/                 Additional docs (design, update/DLC)
 LICENSE               MIT
 ```
 
 ---
 
-## Aviso legal
+## Disclaimer
 
-Este projeto é um launcher e empacotador de terceiros. Não é afiliado à Colossal Order, Paradox Interactive, Nintendo ou ao projeto nx2android. Você precisa dumpados os seus próprios arquivos de jogo e chaves a partir do seu próprio Nintendo Switch; nada de jogo ou credenciais está incluído neste repositório.
+This project is a third-party launcher and packager. It is not affiliated with Colossal Order, Paradox Interactive, Nintendo, or the nx2android project. You must dump your own game files and keys from your own Nintendo Switch; no game files or credentials are included in this repository.

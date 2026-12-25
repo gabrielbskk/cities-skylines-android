@@ -1,73 +1,73 @@
-# Android / S23 — instruções específicas
+# Android / S23 — specific instructions
 
-Guia de instalação e uso do launcher no Android, com foco no fluxo que já validamos no Samsung S23. Para compilação do launcher no PC, veja [`BUILD.md`](BUILD.md).
-
----
-
-## Modelo separado (APK + ZIP)
-
-Como no S23, o jogo vem em duas partes entregues separadamente:
-
-| Arquivo | Tamanho | Onde fica |
-|---------|---------|-----------|
-| `CitiesSkylines.apk` | ~5 MB | Launcher + importador |
-| `CitiesSkylines-data.zip` | ~2.3 GB | Dados do jogo (RomFS, mods, shaders, fontes) |
+Installation and usage guide for the launcher on Android, focused on the flow we validated on the Samsung S23. To build the launcher on PC, see [`BUILD.md`](BUILD.md).
 
 ---
 
-## Instalação no dispositivo
+## Separate model (APK + ZIP)
 
-1. **Instale o APK**
+As on the S23, the game comes in two parts delivered separately:
+
+| File | Size | Where |
+|------|------|-------|
+| `CitiesSkylines.apk` | ~5 MB | Launcher + importer |
+| `CitiesSkylines-data.zip` | ~2.3 GB | Game data (RomFS, mods, shaders, fonts) |
+
+---
+
+## Device installation
+
+1. **Install the APK**
    ```sh
    adb install CitiesSkylines.apk
-   # ou, com root:
+   # or, with root:
    su -c "pm install -r CitiesSkylines.apk"
    ```
 
-2. **Conceda permissões de armazenamento**
-   O app precisa de `READ_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE` para ler o ZIP e gravar os dados.
+2. **Grant storage permissions**
+   The app needs `READ_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE` to read the ZIP and write data.
 
-3. **Abra o app**
-   O launcher mostra "Checking game data…" e, como não há dados ainda, pede para selecionar o ZIP.
+3. **Open the app**
+   The launcher shows "Checking game data…" and, since there is no data yet, asks you to select the ZIP.
 
-4. **Selecione o ZIP de dados**
-   Use o seletor de arquivos do Android e escolha o `CitiesSkylines-data.zip`. O importador extrai e verifica cada arquivo contra o índice SHA-256.
+4. **Select the data ZIP**
+   Use the Android file picker and choose `CitiesSkylines-data.zip`. The importer extracts and verifies each file against the SHA-256 index.
 
-5. **Inicie o jogo**
-   Após a verificação, toque em **Start game**. O jogo nativo (`NativeActivity` com `libdmhost.so`) é iniciado.
+5. **Start the game**
+   After verification, tap **Start game**. The native game (`NativeActivity` with `libdmhost.so`) launches.
 
 ---
 
-## Configurações válidas no S23
+## Valid settings on the S23
 
-| Ajuste | Valor | Como |
-|--------|-------|------|
-| Tela cheia (stretch) | `display=2` | Gravado em `settings.txt` pelo importador |
-| Idioma | Inglês (padrão) | `env.txt` com `DM_LANG=en-US` |
-| Orientação | Paisagem (sensor) | `screenOrientation="sensorLandscape"` no manifest |
+| Setting | Value | How |
+|---------|-------|-----|
+| Fullscreen (stretch) | `display=2` | Written to `settings.txt` by the importer |
+| Language | English (default) | `env.txt` with `DM_LANG=en-US` |
+| Orientation | Landscape (sensor) | `screenOrientation="sensorLandscape"` in manifest |
 | Min SDK | API 29 (Android 10) | `uses-sdk minSdkVersion="29"` |
 
 ---
 
-## Atualização sem desinstalar
+## Update without uninstalling
 
-O APK usa o mesmo `package` (`org.nx2a.t0100d8800b87c000`) e a mesma chave de assinatura do port. Atualize com:
+The APK uses the same `package` (`org.nx2a.t0100d8800b87c000`) and the same signing key as the port. Update with:
 
 ```sh
 adb install -r CitiesSkylines.apk
 ```
 
-Dados e saves já importados são mantidos. Novas instalações usam inglês e tela cheia.
+Already-imported data and saves are kept. New installations use English and fullscreen.
 
 ---
 
-## Suporte a update + DLC
+## Update + DLC support
 
-O pipeline do **nx2android** suporta porta de **base game + update + DLC**. Esta build específica do Cities é apenas o jogo base (`dlc: []` em `nx2a-data.json`). Se você portar uma versão com update/DLC, gere um novo `index.tsv` com `pack.py` e um novo ZIP — o importador verifica automaticamente contra o novo índice.
+The **nx2android** pipeline supports porting **base game + update + DLC**. This specific Cities build is base game only (`dlc: []` in `nx2a-data.json`). If you port a version with update/DLC, generate a new `index.tsv` with `pack.py` and a new ZIP — the importer verifies automatically against the new index.
 
 ---
 
-## Local dos dados no dispositivo
+## Data location on device
 
 ```
 /sdcard/Android/data/org.nx2a.t0100d8800b87c000/files/
@@ -77,13 +77,13 @@ O pipeline do **nx2android** suporta porta de **base game + update + DLC**. Esta
 ├── nintendo_ext.ttf
 ├── env.txt
 ├── nx2a-data.json
-└── settings.txt   (criado pelo importador: display=2)
+└── settings.txt   (created by importer: display=2)
 ```
 
-Saves ficam em `.../files/saves/`. Desinstalar o app pode apagá-los — faça backup antes.
+Saves are in `.../files/saves/`. Uninstalling the app may delete them — back them up first.
 
 ---
 
-## Aviso legal
+## Disclaimer
 
-Launcher e empacotador de terceiros. Não afiliado à Colossal Order, Paradox, Nintendo ou nx2android. Dump seus próprios arquivos de jogo e chaves a partir do seu próprio Switch.
+Third-party launcher and packager. Not affiliated with Colossal Order, Paradox, Nintendo, or nx2android. Dump your own game files and keys from your own Switch.

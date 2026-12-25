@@ -1,40 +1,40 @@
-# Design — inspiração visual do Cities: Skylines
+# Design — Cities: Skylines visual inspiration
 
-## Paleta de cores
+## Color palette
 
-Extraída do ícone do launcher (`launcher/icon.xml`) e da interface do jogo:
+Extracted from the launcher icon (`launcher/icon.xml`) and the game interface:
 
-| Cor | Hex | Uso |
-|-----|-----|-----|
-| Azul profundo | `#092E46` | Fundo do launcher, painéis, texto secundário |
-| Ciano / turquesa | `#4AD9C4` | Destaques, ícones, barras de progresso |
-| Laranja | `#FFB54C` | Acentos, botões de ação, elementos de UI |
-| Branco | `#FFFFFF` | Texto principal, traços, contraste |
+| Color | Hex | Use |
+|-------|-----|-----|
+| Deep blue | `#092E46` | Launcher background, panels, secondary text |
+| Cyan / turquoise | `#4AD9C4` | Highlights, icons, progress bars |
+| Orange | `#FFB54C` | Accents, action buttons, UI elements |
+| White | `#FFFFFF` | Main text, strokes, contrast |
 
-## Ícone do launcher
+## Launcher icon
 
-Vetorial (`launcher/icon.xml`, 108×108 dp), inspirado na identidade visual do Cities: Skylines:
-- Fundo azul profundo
-- Blocos ciano lembrando zoneamento de cidade
-- Linha branca traçada como estrada
-- Círculo laranja como sol/localização
+Vector (`launcher/icon.xml`, 108×108 dp), inspired by the Cities: Skylines visual identity:
+- Deep blue background
+- Cyan blocks suggesting city zoning
+- White traced line as a road
+- Orange circle as sun/location
 
-## Tela de importação
+## Import screen
 
-- Fundo: azul profundo (`#092E46`)
-- Título: branco, 28 sp, centralizado
-- Barra de progresso: estilo nativo do Android, ciano ao preencher
-- Botão: texto branco, fundo ciano/laranja
-- Orientação: paisagem (sensor)
-- Tela cheia: `Theme.Material.NoActionBar.Fullscreen`
+- Background: deep blue (`#092E46`)
+- Title: white, 28 sp, centered
+- Progress bar: native Android style, cyan when filled
+- Button: white text, cyan/orange background
+- Orientation: landscape (sensor)
+- Fullscreen: `Theme.Material.NoActionBar.Fullscreen`
 
-## Por que este design
+## Why this design
 
-O usuário pediu uma "cara nova, única e inspirada no próprio cities". O launcher mantém a identidade visual do jogo para que, ao abrir o app, o jogador já reconheça a marca Cities antes mesmo de iniciar o jogo nativo.
+The user requested a "new, unique look inspired by Cities itself." The launcher keeps the game's visual identity so that, when opening the app, the player already recognizes the Cities brand even before starting the native game.
 
-## Arquivos relacionados
+## Related files
 
-- `launcher/icon.xml` — ícone vetorial
-- `launcher/AndroidManifest.xml` — tema fullscreen, orientação paisagem
-- `launcher/ImportActivity.java` — cores e layout da tela de importação
-- `README.md` — página principal com as cores da marca (badges)
+- `launcher/icon.xml` — vector icon
+- `launcher/AndroidManifest.xml` — fullscreen theme, landscape orientation
+- `launcher/ImportActivity.java` — colors and layout of the import screen
+- `README.md` — main page with brand colors (badges)
