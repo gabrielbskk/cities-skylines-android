@@ -5,7 +5,7 @@ sys.path.insert(0,str(nx/'nxnative/dm/android/apk'))
 from apksign import build_zip,sign_v2
 kj=json.loads(Path(os.environ.get('NX_SIGNING_KEY',Path.home()/'.config/nx2android/signing-key.json')).read_text())
 crt=bytes.fromhex(kj.pop('cert'))
-with zipfile.ZipFile('shell.apk') as shell,zipfile.ZipFile(os.environ.get('CITIES_HOST','../Cities-Fix.apk')) as original:
+with zipfile.ZipFile('shell.apk') as shell,zipfile.ZipFile(os.environ.get('CITIES_HOST','../../Cities-Fix.apk')) as original:
     entries=[(p,shell.read(p),4) for p in shell.namelist()]
     entries.append(('lib/arm64-v8a/libdmhost.so',original.read('lib/arm64-v8a/libdmhost.so'),16384))
     entries.extend((p,original.read(p),4) for p in original.namelist() if p.startswith(('assets/overlay/','assets/font/')))

@@ -1,21 +1,30 @@
-/*
-!/.gitignore
-!/README.md
-!/AndroidManifest.xml
-!/ImportActivity.java
-!/Pack.java
-!/Check.java
-!/pack.py
-!/sign.py
-!/build.sh
-!/build.py
-!/docs/
-!/docs/*.md
-!/docs/*.svg
-!/icon.xml
+# Built artifacts
 *.apk
 *.zip
 *.keys
-*.json
 *.jks
 *.keystore
+
+# Build outputs
+*.apk
+*.zip
+shell.apk
+classes/
+dex/
+res/
+res.zip
+__pycache__/
+*.pyc
+index.tsv
+legacy.tsv
+
+# Release artifacts (distributed via GitHub Releases)
+release/
+
+# Data packs (large, distributed via Releases)
+CitiesSkylines.apk
+CitiesSkylines-data.zip
+
+# OS
+.DS_Store
+Thumbs.db
