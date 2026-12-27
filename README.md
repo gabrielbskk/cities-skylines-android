@@ -46,7 +46,7 @@ As we did on the S23, the game comes in two parts:
 | `CitiesSkylines.apk` | ~7 MB | Launcher + importer (this repository) |
 | `CitiesSkylines-data.zip` | ~2.3 GB | Game data (RomFS, mods, shaders, fonts, env) |
 
-On first launch, the launcher asks you to select the ZIP. Each file is verified against a SHA-256 index embedded in the APK. After import, tap **Start game**.
+On first launch, the launcher asks you to select the ZIP. Each file is verified against the SHA-256 index carried inside the ZIP, so base, update and DLC packs all import into the same APK. After import, tap **Start game**.
 
 ---
 
@@ -118,7 +118,7 @@ python3 sign.py
 
 The **nx2android** pipeline supports porting **base game + update + DLC** — on the Port tab, select the folder with the game's NSP/XCI/NSZ/XCZ files (base, update, DLCs) and click **Port**. The game profile system supports multiple versions/builds.
 
-**This specific Cities build is base game only:** `nx2a-data.json` has `"dlc": []` and `"version": "v1"`. No DLCs or updates are included in this data pack. If you port a version with update/DLC, generate a new `index.tsv` and ZIP with `pack.py` — the importer verifies automatically against the new index.
+**This specific Cities build is base game only:** `nx2a-data.json` has `"dlc": []` and `"version": "v1"`. No DLCs or updates are included in this data pack. If you port a version with update/DLC, generate a new ZIP with `pack.py` and import it in the same launcher — the index travels inside the ZIP, the previous install is kept until the new pack verifies, and a failed import restores it.
 
 ---
 

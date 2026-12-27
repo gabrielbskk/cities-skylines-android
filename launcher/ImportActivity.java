@@ -28,8 +28,12 @@ public class ImportActivity extends Activity {
         startActivity(new Intent(this,GameActivity.class));
         finish();
     }
+    private InputStream indexStream() throws IOException {
+        File installed=new File(root,"index.tsv");
+        return installed.isFile()?new FileInputStream(installed):getAssets().open("index.tsv");
+    }
     private boolean ready() throws IOException {
-        try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("index.tsv"),"UTF-8"))){
+        try(BufferedReader r=new BufferedReader(new InputStreamReader(indexStream(),"UTF-8"))){
             for(String s;(s=r.readLine())!=null;){
                 String[] row=s.split("\t",3);
                 File f=new File(root,row[2]);
@@ -94,10 +98,17 @@ public class ImportActivity extends Activity {
         new Thread(()->{
             try{if(ready()){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())play();});return;}}
             catch(IOException ignored){}
-            runOnUiThread(()->message("Select CitiesSkylines-data.zip • 2.4 GB free space required"));
+            runOnUiThread(()->message("Select CitiesSkylines-data.zip (base, update or DLC pack)"));
         }).start();
     }
-    private String readyText(){ return new String("Game data verified."); }
+    private String readyText(){ return "Game data verified."+versionText(); }
+    private String versionText(){
+        try{
+            String json=new String(java.nio.file.Files.readAllBytes(new File(root,"nx2a-data.json").toPath()),StandardCharsets.UTF_8);
+            Matcher m=Pattern.compile("\"display\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
+            return m.find()?" Version "+m.group(1)+".":"";
+        }catch(Exception e){return "";}
+    }
     private void message(String s){
         busy=false;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -128,30 +139,50 @@ public class ImportActivity extends Activity {
     }
     private synchronized static void unpack(ImportActivity a,Intent intent)throws Exception{
         File stage=new File(a.root,".importing");
+        File backup=new File(a.root,".backup");
         clear(stage);
-        if(a.root.getUsableSpace()<2400000000L)throw new IOException("Free up 2.4 GB to import.");
+        clear(backup);
         if(!stage.mkdir())throw new IOException("Temporary folder unavailable.");
         try{
             try(InputStream in=a.getContentResolver().openInputStream(intent.getData())){
                 Pack.extract(in,a.getAssets().open("index.tsv"),stage,p->a.runOnUiThread(()->{
-                    a.bar.setProgress(p);a.status.setText("Extracting and verifying • "+p+"%");
+                    a.bar.setProgress(p);a.status.setText("Extracting and verifying \u2022 "+p+"%");
                 }));
             }
-            for(String name:new String[]{"RomFS","mods","shaders.dmsv","nintendo_ext.ttf","env.txt","nx2a-data.json"}){
-                File target=new File(a.root,name);
-                clear(target);
-                if(!new File(stage,name).renameTo(target))throw new IOException("Could not install "+name);
+            // Swap only after the new pack verified. The previous install is
+            // kept in .backup until every part moved, so a failed update
+            // restores the version that was working.
+            String[] names={"RomFS","mods","shaders.dmsv","nintendo_ext.ttf","env.txt","nx2a-data.json","index.tsv"};
+            if(!backup.mkdir())throw new IOException("Temporary folder unavailable.");
+            try{
+                for(String name:names){
+                    File target=new File(a.root,name);
+                    if(target.exists()&&!target.renameTo(new File(backup,name)))
+                        throw new IOException("Could not set aside "+name);
+                }
+                for(String name:names){
+                    File from=new File(stage,name);
+                    if(from.exists()&&!from.renameTo(new File(a.root,name)))
+                        throw new IOException("Could not install "+name);
+                }
+            }catch(Exception swap){
+                for(String name:names){
+                    clear(new File(a.root,name));
+                    File old=new File(backup,name);
+                    if(old.exists())old.renameTo(new File(a.root,name));
+                }
+                throw swap;
             }
             File settings=new File(a.root,"settings.txt");
             if(!settings.exists())try(FileWriter f=new FileWriter(settings)){f.write("display=2\n");}
-        }finally{clear(stage);}
+        }finally{clear(stage);clear(backup);}
     }
     private void install(Intent intent){
         try{
             unpack(this,intent);
             if(!ready())throw new IOException("Check your data pack.");
             runOnUiThread(()->{
-                bar.setProgress(100);message("Game data verified.");
+                bar.setProgress(100);message("Game data verified."+versionText());
                 action.setText("Start game");action.setOnClickListener(v->play());
             });
         }catch(Exception ex){runOnUiThread(()->message("Import failed. "+ex.getMessage()));}
