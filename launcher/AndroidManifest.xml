@@ -1,9 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.nx2a.t0100d8800b87c000" android:versionCode="7" android:versionName="1.0.6">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.nx2a.t0100d8800b87c000" android:versionCode="8" android:versionName="1.0.7">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
  <uses-permission android:name="android.permission.VIBRATE"/>
- <uses-permission android:name="android.permission.INTERNET"/>
- <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
- <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
  <application android:allowBackup="false" android:label="Cities: Skylines" android:icon="@drawable/icon" android:extractNativeLibs="true" android:appCategory="game" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
   <activity android:name=".ImportActivity" android:exported="true" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize">
