@@ -21,6 +21,7 @@ public class SettingsActivity extends Activity {
     private File root;
     private TextView statusView, versionView, driverView, storageView;
     private Button clearButton, backButton, aboutButton;
+    private Button modeButton, turboButton, fpsButton, cachesButton;
     private boolean busy;
 
     private int dp(int v) {
@@ -59,8 +60,23 @@ public class SettingsActivity extends Activity {
         driverView.setText("Vulkan driver: " + DriverStore.label(this));
         long free = root.getUsableSpace();
         storageView.setText("Free space: " + readableBytes(free));
-        clearButton.setEnabled(!busy && ready());
+        boolean en = !busy && ready();
+        clearButton.setEnabled(en);
+        String docked = RowFile.get(settingsFile(), "docked");
+        modeButton.setText("Operation mode: " + ("0".equals(docked) ? "Handheld (720p)" : "Docked (1080p)"));
+        String turbo = RowFile.get(envFile(), "DM_GPU_TURBO");
+        turboButton.setText("GPU turbo: " + (turbo == null || turbo.equals("0") ? "Off"
+                : turbo.equals("auto") ? "Auto" : "On"));
+        fpsButton.setText("FPS counter: " + ("1".equals(RowFile.get(settingsFile(), "fps")) ? "On" : "Off"));
+        modeButton.setEnabled(en);
+        turboButton.setEnabled(en);
+        fpsButton.setEnabled(en);
+        cachesButton.setEnabled(en);
     }
+
+    private File envFile() { return new File(root, "env.txt"); }
+
+    private File settingsFile() { return new File(root, "settings.txt"); }
 
     private boolean ready() {
         try {
@@ -131,7 +147,108 @@ public class SettingsActivity extends Activity {
         backButton = addButton(panel, "Back to main menu", this::goBack);
         aboutButton = addButton(panel, "About", this::showAbout);
 
+        addText(panel, "Performance", 18, true);
+
+        modeButton = addButton(panel, "Operation mode", this::chooseMode);
+        turboButton = addButton(panel, "GPU turbo", this::chooseTurbo);
+        fpsButton = addButton(panel, "FPS counter", this::toggleFps);
+        cachesButton = addButton(panel, "Clear shader caches", this::confirmClearCaches);
+
         refresh();
+    }
+
+    /** Docked renders at 1080p; Handheld (the Switch in your hands) renders at 720p, which holds the frame rate in heavy scenes. Applied on next launch. */
+    private void chooseMode() {
+        if (busy || !ready()) return;
+        String docked = RowFile.get(settingsFile(), "docked");
+        int sel = "0".equals(docked) ? 1 : 0;
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Operation mode")
+                .setSingleChoiceItems(new String[]{
+                        "Docked (1080p)", "Handheld (720p) - higher frame rate"}, sel, (d, w) -> {
+                    try {
+                        RowFile.set(settingsFile(), "docked", w == 1 ? "0" : "1");
+                        Toast.makeText(this, "Saved. Applied on the next launch.", Toast.LENGTH_SHORT).show();
+                    } catch (IOException e) {
+                        Toast.makeText(this, "Could not update settings.txt: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                    d.dismiss();
+                    refresh();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /* GPU turbo (DM_GPU_TURBO, the KGSL property libadrenotools sets): On holds the Adreno at its
+       highest clock (heat where it is not needed), Auto turns it on only while frames miss the
+       display. Works with the system driver and with Turnip. Applied on next launch. */
+    private void chooseTurbo() {
+        if (busy || !ready()) return;
+        String turbo = RowFile.get(envFile(), "DM_GPU_TURBO");
+        int sel = turbo != null && turbo.equals("1") ? 1 : turbo != null && turbo.equals("auto") ? 2 : 0;
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("GPU turbo")
+                .setSingleChoiceItems(new String[]{"Off", "On (always highest clock)", "Auto (on when frames run late)"}, sel, (d, w) -> {
+                    try {
+                        RowFile.set(envFile(), "DM_GPU_TURBO", w == 1 ? "1" : w == 2 ? "auto" : null);
+                        Toast.makeText(this, "Saved. Applied on the next launch.", Toast.LENGTH_SHORT).show();
+                    } catch (IOException e) {
+                        Toast.makeText(this, "Could not update env.txt: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                    d.dismiss();
+                    refresh();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void toggleFps() {
+        if (busy || !ready()) return;
+        try {
+            RowFile.set(settingsFile(), "fps", "1".equals(RowFile.get(settingsFile(), "fps")) ? "0" : "1");
+            Toast.makeText(this, "Saved. Applied on the next launch.", Toast.LENGTH_SHORT).show();
+        } catch (IOException e) {
+            Toast.makeText(this, "Could not update settings.txt: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+        refresh();
+    }
+
+    /* The shader and pipeline caches are built for one driver: after switching the Vulkan driver
+       they can cause stutter or wrong rendering, so this drops them (the game rebuilds them on
+       the next run; the first scenes stutter while it does). Game data and saves stay. */
+    private void confirmClearCaches() {
+        if (busy || !ready()) return;
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Clear shader caches")
+                .setMessage("Drop the Vulkan pipeline and shader caches? Game data and saves stay. " +
+                        "Use this after switching the Vulkan driver. The game rebuilds them on the next run.")
+                .setPositiveButton("Clear", (d, w) -> clearCaches())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void clearCaches() {
+        busy = true;
+        enableControls(false);
+        new Thread(() -> {
+            try {
+                for (String name : new String[]{"shaders.dmsv", "vk_pipeline_cache.bin", "vk_pipelines.bin"}) {
+                    File target = new File(root, name);
+                    if (target.exists()) clear(target);
+                }
+                runOnUiThread(() -> {
+                    busy = false;
+                    Toast.makeText(SettingsActivity.this, "Shader caches cleared.", Toast.LENGTH_LONG).show();
+                    refresh();
+                });
+            } catch (final Exception e) {
+                runOnUiThread(() -> {
+                    busy = false;
+                    Toast.makeText(SettingsActivity.this,
+                            "Failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }, "clear-caches").start();
     }
 
     @Override
@@ -168,7 +285,8 @@ public class SettingsActivity extends Activity {
         new Thread(() -> {
             try {
                 String[] names = {"RomFS", "mods", "shaders.dmsv", "nintendo_ext.ttf",
-                        "env.txt", "nx2a-data.json", "index.tsv", "settings.txt"};
+                        "env.txt", "nx2a-data.json", "index.tsv", "settings.txt",
+                        "vk_pipeline_cache.bin", "vk_pipelines.bin"};
                 for (String name : names) {
                     File target = new File(root, name);
                     if (target.exists()) {
@@ -209,13 +327,17 @@ public class SettingsActivity extends Activity {
         clearButton.setEnabled(enabled && ready());
         backButton.setEnabled(enabled);
         aboutButton.setEnabled(enabled);
+        modeButton.setEnabled(enabled && ready());
+        turboButton.setEnabled(enabled && ready());
+        fpsButton.setEnabled(enabled && ready());
+        cachesButton.setEnabled(enabled && ready());
     }
 
     private void showAbout() {
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("About")
                 .setMessage("Cities: Skylines — Android Launcher\n" +
-                        "Version 1.0.5\n\n" +
+                        "Version 1.0.6\n\n" +
                         "Launcher and importer for the nx2android port " +
                         "of Cities: Skylines — Nintendo Switch Edition.\n\n" +
                         "License: MIT\n" +
