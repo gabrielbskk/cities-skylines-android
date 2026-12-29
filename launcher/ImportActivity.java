@@ -20,6 +20,7 @@ public class ImportActivity extends Activity {
     private Button action, driverButton, systemButton, settingsButton, cancelButton;
     private ProgressBar bar;
     private boolean busy;
+    private boolean dataReady;
     private volatile boolean cancelRequested;
     private long startTimeNs;
     private long lastDone;
@@ -160,7 +161,8 @@ public class ImportActivity extends Activity {
             if(busy)return;
             DriverStore.selectSystem(this);
             refreshDriver();
-            message(readyText());
+            if(dataReady)readyToPlay();
+            else message("The system Vulkan driver will be used.");
         });
         settingsButton = new Button(this);
         settingsButton.setText("Settings");
@@ -174,10 +176,32 @@ public class ImportActivity extends Activity {
         if(root==null){status.setText("Storage unavailable.");return;}
         refreshDriver();
         new Thread(()->{
-            try{if(ready()){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())play();});return;}}
-            catch(IOException ignored){}
-            runOnUiThread(()->message("Select CitiesSkylines-data.zip (base, update or DLC pack)"));
+            boolean ok=false;
+            try{ok=ready();}catch(IOException ignored){}
+            final boolean verified=ok;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                if(verified)readyToPlay();
+                else message("Select CitiesSkylines-data.zip (base, update or DLC pack)");
+            });
         }).start();
+    }
+
+    /* The game data checks out: offer a Start game button instead of launching the game by itself. */
+    private void readyToPlay(){
+        dataReady=true;
+        busy=false;
+        cancelRequested=false;
+        cancelButton.setEnabled(false);
+        cancelButton.setVisibility(View.GONE);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        status.setText(readyText());
+        action.setEnabled(true);
+        action.setText("Start game");
+        action.setOnClickListener(v->play());
+        bar.setProgress(100);
+        detail.setText("");
+        refreshDriver();
     }
 
     private String readyText(){ return "Game data verified."+versionText(); }
@@ -324,10 +348,7 @@ public class ImportActivity extends Activity {
                 return;
             }
             if(!ready())throw new IOException("Check your data pack.");
-            runOnUiThread(()->{
-                bar.setProgress(100);message("Game data verified."+versionText());
-                action.setText("Start game");action.setOnClickListener(v->play());
-            });
+            runOnUiThread(()->readyToPlay());
         }catch(Exception ex){runOnUiThread(()->message("Import failed. "+ex.getMessage()));}
     }
 
@@ -338,6 +359,7 @@ public class ImportActivity extends Activity {
             DriverStore.Installed in=DriverStore.install(this,uri);
             runOnUiThread(()->{
                 message("Vulkan driver imported: "+in.name+". The driver is used on the next launch.");
+                if(dataReady){action.setText("Start game");action.setOnClickListener(v->play());}
                 refreshDriver();
             });
         }catch(Exception ex){

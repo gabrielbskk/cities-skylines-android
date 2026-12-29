@@ -337,7 +337,7 @@ public class SettingsActivity extends Activity {
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("About")
                 .setMessage("Cities: Skylines — Android Launcher\n" +
-                        "Version 1.0.6\n\n" +
+                        "Version 1.0.7\n\n" +
                         "Launcher and importer for the nx2android port " +
                         "of Cities: Skylines — Nintendo Switch Edition.\n\n" +
                         "License: MIT\n" +
