@@ -106,6 +106,33 @@ public class SettingsActivity extends Activity {
         return String.format(Locale.US, "%.2f %s", value, units[exp]);
     }
 
+    private String fpsTargetText() {
+        String t = RowFile.get(envFile(), "DM_FPS_TARGET");
+        if (t == null || t.equals("0")) return "Auto";
+        if (t.equals("30")) return "30";
+        if (t.equals("60")) return "60";
+        if (t.equals("120")) return "120";
+        return "Auto";
+    }
+    private String fpsCeilingText() {
+        String t = RowFile.get(envFile(), "DM_FPS_CEILING");
+        if (t == null || t.equals("0")) return "Off (none)";
+        if (t.equals("30")) return "30";
+        if (t.equals("60")) return "60";
+        return "Off";
+    }
+    private String adaptiveText() {
+        String t = RowFile.get(settingsFile(), "DM_ADAPTIVE_FPS");
+        return "1".equals(t) ? "On" : "Off";
+    }
+    private String presentText() {
+        String t = RowFile.get(settingsFile(), "DM_PRESENT_INTERVAL");
+        if (t == null || t.equals("")) return "Auto (game)";
+        if (t.equals("1")) return "V-Sync (1x)";
+        if (t.equals("2")) return "Half (30 fps)";
+        if (t.equals("3")) return "Quarter (20 fps)";
+        return "Auto (game)";
+    }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
