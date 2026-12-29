@@ -129,13 +129,13 @@ public class ImportActivity extends Activity {
         panel.addView(action);
 
         cancelButton=new Button(this);
-        cancelButton.setText("Cancelar importação");
+        cancelButton.setText("Cancel import");
         cancelButton.setEnabled(false);
         cancelButton.setVisibility(View.GONE);
         cancelButton.setOnClickListener(v->{
             cancelRequested = true;
             cancelButton.setEnabled(false);
-            cancelButton.setText("Cancelando…");
+            cancelButton.setText("Cancelling…");
         });
         panel.addView(cancelButton);
 
@@ -163,7 +163,7 @@ public class ImportActivity extends Activity {
             message(readyText());
         });
         settingsButton = new Button(this);
-        settingsButton.setText("Configurações");
+        settingsButton.setText("Settings");
         settingsButton.setOnClickListener(v -> openSettings());
         row.addView(driverButton);
         row.addView(systemButton);

@@ -55,10 +55,10 @@ public class SettingsActivity extends Activity {
 
     private void refresh() {
         String version = readInstalledVersion();
-        versionView.setText("Versão do jogo: " + (version.isEmpty() ? "não instalada" : version));
-        driverView.setText("Driver Vulkan: " + DriverStore.label(this));
+        versionView.setText("Game version: " + (version.isEmpty() ? "not installed" : version));
+        driverView.setText("Vulkan driver: " + DriverStore.label(this));
         long free = root.getUsableSpace();
-        storageView.setText("Espaço livre: " + readableBytes(free));
+        storageView.setText("Free space: " + readableBytes(free));
         clearButton.setEnabled(!busy && ready());
     }
 
@@ -110,7 +110,7 @@ public class SettingsActivity extends Activity {
         scroll.addView(panel);
         setContentView(scroll);
 
-        addText(panel, "Configurações", 24, true);
+        addText(panel, "Settings", 24, true);
 
         versionView = new TextView(this);
         versionView.setPadding(dp(16), dp(8), dp(16), dp(8));
@@ -127,9 +127,9 @@ public class SettingsActivity extends Activity {
         storageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         panel.addView(storageView);
 
-        clearButton = addButton(panel, "Limpar dados do jogo", this::confirmClearData);
-        backButton = addButton(panel, "Voltar ao menu principal", this::goBack);
-        aboutButton = addButton(panel, "Sobre", this::showAbout);
+        clearButton = addButton(panel, "Clear game data", this::confirmClearData);
+        backButton = addButton(panel, "Back to main menu", this::goBack);
+        aboutButton = addButton(panel, "About", this::showAbout);
 
         refresh();
     }
@@ -148,11 +148,11 @@ public class SettingsActivity extends Activity {
     private void confirmClearData() {
         if (busy) return;
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Limpar dados do jogo")
-                .setMessage("Isso apagará RomFS, mods, shaders e configurações. " +
-                        "O jogo precisará ser importado novamente. Deseja continuar?")
-                .setPositiveButton("Limpar", (d, w) -> clearData())
-                .setNegativeButton("Cancelar", null)
+                .setTitle("Clear game data")
+                .setMessage("This will delete RomFS, mods, shaders and settings. " +
+                        "The game will need to be imported again. Continue?")
+                .setPositiveButton("Clear", (d, w) -> clearData())
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -178,7 +178,7 @@ public class SettingsActivity extends Activity {
                 runOnUiThread(() -> {
                     busy = false;
                     Toast.makeText(SettingsActivity.this,
-                            "Dados do jogo apagados.", Toast.LENGTH_LONG).show();
+                            "Game data cleared.", Toast.LENGTH_LONG).show();
                     refresh();
                     enableControls(true);
                 });
@@ -187,7 +187,7 @@ public class SettingsActivity extends Activity {
                     busy = false;
                     enableControls(true);
                     Toast.makeText(SettingsActivity.this,
-                            "Falha ao limpar dados: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            "Failed to clear data: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
             }
         }, "clear-data").start();
@@ -213,13 +213,13 @@ public class SettingsActivity extends Activity {
 
     private void showAbout() {
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Sobre")
+                .setTitle("About")
                 .setMessage("Cities: Skylines — Android Launcher\n" +
-                        "Versão 1.0.4\n\n" +
-                        "Launcher e importador para o port nx2android " +
-                        "de Cities: Skylines — Nintendo Switch Edition.\n\n" +
-                        "Licença: MIT\n" +
-                        "Não afiliado à Colossal Order, Paradox, Nintendo ou nx2android.")
+                        "Version 1.0.4\n\n" +
+                        "Launcher and importer for the nx2android port " +
+                        "of Cities: Skylines — Nintendo Switch Edition.\n\n" +
+                        "License: MIT\n" +
+                        "Not affiliated with Colossal Order, Paradox, Nintendo or nx2android.")
                 .setPositiveButton("OK", null)
                 .show();
     }
