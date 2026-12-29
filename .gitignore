@@ -28,3 +28,8 @@ CitiesSkylines-data.zip
 # OS
 .DS_Store
 Thumbs.db
+
+# Local build artifacts from phone builds
+launcher/host-extract/
+launcher/*.idsig
+launcher/CitiesSkylines-unsigned.apk

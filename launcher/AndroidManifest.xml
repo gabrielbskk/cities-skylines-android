@@ -15,5 +15,6 @@
   <activity android:name=".GameActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|screenLayout|uiMode|density|locale|fontScale|layoutDirection|touchscreen|colorMode">
    <meta-data android:name="android.app.lib_name" android:value="dmhost"/>
   </activity>
+  <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize"/>
  </application>
 </manifest>

@@ -7,6 +7,11 @@ import java.util.zip.*;
 final class Pack {
     interface Progress { void update(int percent); }
 
+    /** Set to true from another thread to request cancellation of an in-progress extract. */
+    static volatile boolean cancelled = false;
+
+    static void resetCancelled() { cancelled = false; }
+
     /* Extracts a data pack. New packs carry their own index.tsv as the first
        ZIP entry, so any game version (base, update, DLC) imports into the
        same APK. Old packs without it fall back to the index embedded in the
@@ -49,6 +54,7 @@ final class Pack {
                 dest.getParentFile().mkdirs();
                 try (OutputStream out = new BufferedOutputStream(new FileOutputStream(dest))) {
                     for (int n; (n = zip.read(buf)) != -1;) {
+                        if (cancelled) throw new IOException("Import cancelled by user.");
                         if ((remaining -= n) < 0) throw new IOException("File larger than expected");
                         out.write(buf, 0, n);
                         hash.update(buf, 0, n);
